@@ -53,6 +53,163 @@ class LLMClient:
         
         if not self.api_key and self.provider != "local":
             logger.warning(f"No API key provided for {self.provider}. Using mock responses.")
+    def generate(self, prompt: str) -> str:
+        """Generate a text response from the LLM.
+        
+        Args:
+            prompt: The prompt to send to the LLM.
+        
+        Returns:
+            Generated text response.
+        """
+        logger.info(f"Generating text response using {self.provider}/{self.model}")
+        logger.debug(f"Prompt length: {len(prompt)} characters")
+        
+        try:
+            # In production, call actual LLM API
+            if self.provider == "openai":
+                response = self._call_openai_text(prompt)
+            elif self.provider == "anthropic":
+                response = self._call_anthropic_text(prompt)
+            else:
+                response = self._generate_mock_text(prompt)
+            
+            logger.info("Successfully generated text response")
+            return response
+            
+        except Exception as e:
+            logger.error(f"Failed to generate text response: {e}")
+            raise
+    
+    def _call_openai_text(self, prompt: str) -> str:
+        """Call OpenAI API for text generation (mock implementation).
+        
+        Args:
+            prompt: The prompt text.
+        
+        Returns:
+            Generated text.
+        """
+        # In production, use:
+        # import openai
+        # response = openai.ChatCompletion.create(
+        #     model=self.model,
+        #     messages=[{"role": "user", "content": prompt}],
+        #     temperature=self.temperature,
+        #     max_tokens=self.max_tokens,
+        # )
+        # return response.choices[0].message.content
+        
+        return self._generate_mock_text(prompt)
+    
+    def _call_anthropic_text(self, prompt: str) -> str:
+        """Call Anthropic API for text generation (mock implementation).
+        
+        Args:
+            prompt: The prompt text.
+        
+        Returns:
+            Generated text.
+        """
+        # In production, use:
+        # import anthropic
+        # client = anthropic.Anthropic(api_key=self.api_key)
+        # response = client.messages.create(
+        #     model=self.model,
+        #     max_tokens=self.max_tokens,
+        #     messages=[{"role": "user", "content": prompt}]
+        # )
+        # return response.content[0].text
+        
+        return self._generate_mock_text(prompt)
+    
+    def _generate_mock_text(self, prompt: str) -> str:
+        """Generate mock text response for testing.
+        
+        Args:
+            prompt: The prompt text.
+        
+        Returns:
+            Mock text response.
+        """
+        # Analyze prompt to generate contextual response
+        prompt_lower = prompt.lower()
+        
+        if "test" in prompt_lower and "pytest" in prompt_lower:
+            # Generate mock test code
+            return """import pytest
+from app.services.user_service import UserService
+
+
+def test_get_user_name_with_none_user():
+    \"\"\"Test that get_user_name handles None user gracefully.\"\"\"
+    service = UserService(db_connection=None)
+    
+    # Mock the get_user_by_id to return None
+    service.get_user_by_id = lambda user_id: None
+    
+    # Should raise an appropriate error or return a default value
+    with pytest.raises(ValueError, match="User not found"):
+        service.get_user_name(user_id=999)
+
+
+def test_get_user_name_with_valid_user():
+    \"\"\"Test that get_user_name works with valid user.\"\"\"
+    service = UserService(db_connection=None)
+    
+    # Mock the get_user_by_id to return a valid user
+    service.get_user_by_id = lambda user_id: {
+        'first_name': 'John',
+        'last_name': 'Doe'
+    }
+    
+    result = service.get_user_name(user_id=1)
+    assert result == "John Doe"
+"""
+        elif "fix" in prompt_lower or "bug" in prompt_lower:
+            # Generate mock fixed code
+            return """import logging
+from typing import Optional
+
+logger = logging.getLogger(__name__)
+
+
+class UserService:
+    def __init__(self, db_connection):
+        self.db = db_connection
+    
+    def get_user_by_id(self, user_id: int) -> Optional[dict]:
+        \"\"\"Fetch user by ID from database.\"\"\"
+        try:
+            user = self.db.query("SELECT * FROM users WHERE id = ?", user_id)
+            return user
+        except Exception as e:
+            logger.error(f"Database error: {e}")
+            return None
+    
+    def get_user_name(self, user_id: int) -> str:
+        \"\"\"Get user's full name.\"\"\"
+        user = self.get_user_by_id(user_id)
+        # FIX: Added null check before accessing user attributes
+        if user is None:
+            raise ValueError(f"User not found: {user_id}")
+        return f"{user['first_name']} {user['last_name']}"
+    
+    def update_user_email(self, user_id: int, email: str) -> bool:
+        \"\"\"Update user's email address.\"\"\"
+        try:
+            self.db.execute(
+                "UPDATE users SET email = ? WHERE id = ?",
+                email, user_id
+            )
+            return True
+        except Exception as e:
+            logger.error(f"Failed to update email: {e}")
+            return False
+"""
+        else:
+            # Generic response
+            return "# Generated code\n# This is a mock response\n"
     
     def generate_structured(
         self,

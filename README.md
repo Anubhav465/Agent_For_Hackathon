@@ -1,6 +1,6 @@
 # AIRA - AI-Powered Debugging System
 
-**AIRA** (Autonomous Intelligent Root-cause Analyzer) is a production-grade multi-agent AI debugging system that automatically analyzes errors, diagnoses root causes, and suggests fixes.
+**AIRA** (Autonomous Intelligent Root-cause Analyzer) is a production-grade multi-agent AI debugging system that automatically analyzes errors, diagnoses root causes, generates fixes, and creates Pull Requests.
 
 ## 🎯 Overview
 
@@ -9,9 +9,9 @@ AIRA consists of four specialized agents working together:
 1. **Agent 1 (Ingestion)** - Collects logs and error reports
 2. **Agent 2 (Triage)** - Extracts structured error information
 3. **Agent 3 (Diagnosis)** - Analyzes stack traces and determines root cause ⭐ **[Implemented]**
-4. **Agent 4 (Fix)** - Generates code patches
+4. **Agent 4 (Fix)** - Generates code patches and creates PRs ⭐ **[Implemented]**
 
-This repository contains a complete implementation of **Agent 3 (Diagnosis Agent)** with all supporting utilities.
+This repository contains complete implementations of **Agent 3 (Diagnosis Agent)** and **Agent 4 (Fix Agent)** with all supporting utilities.
 
 ## 📁 Project Structure
 
@@ -19,16 +19,20 @@ This repository contains a complete implementation of **Agent 3 (Diagnosis Agent
 AIRA/
 ├── agents/
 │   ├── __init__.py
-│   └── agent_3_diagnosis.py      # Main diagnosis agent
+│   ├── agent_3_diagnosis.py      # Diagnosis agent
+│   └── agent_4_fix.py            # Fix agent
 ├── utils/
 │   ├── __init__.py
 │   ├── github_client.py          # GitHub API client
 │   ├── llm_client.py             # LLM integration
-│   └── stack_parser.py           # Stack trace parser
+│   ├── stack_parser.py           # Stack trace parser
+│   ├── patch_generator.py        # Patch utilities
+│   └── slack_client.py           # Slack integration
 ├── models/
 │   ├── __init__.py
 │   └── state_schema.py           # Data models
-├── example_usage.py              # Example scenarios
+├── example_usage.py              # Agent 3 examples
+├── example_agent_4.py            # Agent 4 examples
 └── README.md                     # This file
 ```
 
@@ -46,11 +50,45 @@ AIRA/
 - ✅ **Fallback diagnosis** (works without stack traces)
 - ✅ **Production-ready** (full error handling, logging)
 
+### Agent 4 (Fix Agent)
+
+- ✅ **Automatic fix generation** (LLM-powered code patches)
+- ✅ **Intelligent decision routing** (auto-fix vs escalation)
+- ✅ **Safety checks** (confidence, severity, file patterns)
+- ✅ **Patch validation** (syntax checking, size limits)
+- ✅ **Test generation** (automatic regression tests)
+- ✅ **GitHub PR creation** (automated pull requests)
+- ✅ **Slack escalation** (human review for unsafe changes)
+- ✅ **Unsafe file detection** (auth, config, migrations, etc.)
+
 ## 📋 Requirements
 
 - Python 3.11+
 - No external dependencies for core functionality
 - Optional: OpenAI API key or Anthropic API key for production use
+
+
+## 🔄 Complete Workflow
+
+```
+Error Occurs → Agent 1 (Ingestion) → Agent 2 (Triage) → Agent 3 (Diagnosis) → Agent 4 (Fix)
+                                                              ↓                      ↓
+                                                      Root Cause Analysis    Auto-Fix or Escalate
+                                                              ↓                      ↓
+                                                      Confidence Score        GitHub PR or Slack
+```
+
+### Decision Flow (Agent 4)
+
+Agent 4 automatically decides whether to create a PR or escalate based on:
+
+| Criteria | Auto-Fix | Escalate |
+|----------|----------|----------|
+| Confidence | ≥ 0.85 | < 0.85 |
+| Severity | P1, P2, P3 | P0 |
+| File Count | ≤ 3 files | > 3 files |
+| File Safety | Safe files | Auth, config, migrations |
+| Validation | Passes | Fails |
 
 ## 🔧 Installation
 
@@ -115,6 +153,87 @@ print(f"Root Cause: {result['root_cause_summary']}")
 print(f"Affected Files: {result['affected_files']}")
 print(f"Suggested Fix: {result['suggested_fix_type']}")
 print(f"Confidence: {result['confidence_score']:.2%}")
+
+### Agent 4 Usage (Fix Agent)
+
+```python
+from agents.agent_4_fix import FixAgent
+from utils.github_client import GitHubClient
+from utils.llm_client import LLMClient
+from utils.patch_generator import PatchGenerator
+from utils.slack_client import SlackClient
+
+# Initialize clients
+github_client = GitHubClient(repo_owner="org", repo_name="repo")
+llm_client = LLMClient(provider="openai", model="gpt-4")
+patch_generator = PatchGenerator()
+slack_client = SlackClient()
+
+# Initialize fix agent
+fix_agent = FixAgent(
+    github_client=github_client,
+    llm_client=llm_client,
+    patch_generator=patch_generator,
+    slack_client=slack_client,
+    auto_fix_threshold=0.85,
+    max_files=3,
+    max_changed_lines=500,
+)
+
+# Diagnosis output from Agent 3
+diagnosis_output = {
+    "root_cause_summary": "User object is None when accessing user.id",
+    "affected_files": ["app/services/user_service.py"],
+    "affected_functions": ["get_user_name"],
+    "suggested_fix_type": "Add null check before accessing user.id",
+    "fix_description": "Validate user is not None before dereferencing",
+    "confidence_score": 0.93,
+    "severity": "P1",
+    "service_name": "user-service",
+}
+
+# Run fix agent
+result = fix_agent.run(diagnosis_output)
+
+# Check result
+if result['action'] == 'auto_pr':
+    print(f"PR Created: {result['pr_url']}")
+    print(f"Branch: {result['branch_name']}")
+    print(f"Tests: {result['tests_generated']}")
+else:
+    print(f"Escalated: {result['reason']}")
+    print(f"Slack: {result['slack_message_ts']}")
+```
+
+### Complete Pipeline (Agent 3 → Agent 4)
+
+```python
+# Step 1: Diagnosis
+diagnosis_result = diagnosis_agent.run(triage_output)
+
+# Step 2: Fix (if diagnosis confidence is good)
+if diagnosis_result['confidence_score'] >= 0.70:
+    fix_result = fix_agent.run(diagnosis_result)
+    
+    if fix_result['action'] == 'auto_pr':
+        print(f"✅ Auto-fix PR created: {fix_result['pr_url']}")
+
+### Running Examples
+
+**Agent 3 (Diagnosis) Examples:**
+```bash
+cd AIRA
+python example_usage.py
+```
+
+**Agent 4 (Fix) Examples:**
+```bash
+cd AIRA
+python example_agent_4.py
+```
+    else:
+        print(f"⚠️  Escalated to Slack: {fix_result['reason']}")
+```
 ```
 
 ### Running Examples

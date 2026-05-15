@@ -117,7 +117,115 @@ class GitHubClient:
             
         except Exception as e:
             logger.error(f"Failed to fetch context for {file_path}:{line_number}: {e}")
-            return f"# Error fetching context: {str(e)}"
+    def get_file_content(self, file_path: str) -> str:
+        """Alias for fetch_file_content for compatibility.
+        
+        Args:
+            file_path: Path to the file relative to repository root.
+        
+        Returns:
+            Complete file content as a string.
+        """
+        return self.fetch_file_content(file_path)
+    
+    def create_branch(self, branch_name: str, base_branch: str = "main") -> None:
+        """Create a new branch in the repository.
+        
+        Args:
+            branch_name: Name of the new branch.
+            base_branch: Base branch to create from (default: "main").
+        """
+        logger.info(f"Creating branch: {branch_name} from {base_branch}")
+        
+        # In production, use GitHub API:
+        # 1. Get the SHA of the base branch
+        # 2. Create a new ref pointing to that SHA
+        # url = f"{self.base_url}/repos/{self.repo_owner}/{self.repo_name}/git/refs"
+        # headers = {"Authorization": f"token {self.token}"}
+        # data = {"ref": f"refs/heads/{branch_name}", "sha": base_sha}
+        # response = requests.post(url, headers=headers, json=data)
+        
+        # Mock implementation
+        logger.info(f"Branch {branch_name} created successfully (mock)")
+    
+    def update_file(
+        self,
+        file_path: str,
+        new_content: str,
+        commit_message: str,
+        branch: str,
+    ) -> str:
+        """Update a file in the repository.
+        
+        Args:
+            file_path: Path to the file to update.
+            new_content: New content for the file.
+            commit_message: Commit message.
+            branch: Branch to commit to.
+        
+        Returns:
+            Commit SHA.
+        """
+        logger.info(f"Updating file: {file_path} on branch {branch}")
+        logger.debug(f"Commit message: {commit_message}")
+        
+        # In production, use GitHub API:
+        # 1. Get current file SHA
+        # 2. Update file with new content
+        # url = f"{self.base_url}/repos/{self.repo_owner}/{self.repo_name}/contents/{quote(file_path)}"
+        # headers = {"Authorization": f"token {self.token}"}
+        # data = {
+        #     "message": commit_message,
+        #     "content": base64.b64encode(new_content.encode()).decode(),
+        #     "sha": current_sha,
+        #     "branch": branch,
+        # }
+        # response = requests.put(url, headers=headers, json=data)
+        # return response.json()["commit"]["sha"]
+        
+        # Mock implementation
+        mock_sha = f"abc123def456{len(new_content)}"
+        logger.info(f"File updated successfully (mock): {mock_sha}")
+        return mock_sha
+    
+    def create_pull_request(
+        self,
+        title: str,
+        body: str,
+        head: str,
+        base: str = "main",
+    ) -> str:
+        """Create a pull request.
+        
+        Args:
+            title: PR title.
+            body: PR description body.
+            head: Head branch (source of changes).
+            base: Base branch (target for merge, default: "main").
+        
+        Returns:
+            Pull request URL.
+        """
+        logger.info(f"Creating PR: {title}")
+        logger.debug(f"Head: {head}, Base: {base}")
+        
+        # In production, use GitHub API:
+        # url = f"{self.base_url}/repos/{self.repo_owner}/{self.repo_name}/pulls"
+        # headers = {"Authorization": f"token {self.token}"}
+        # data = {
+        #     "title": title,
+        #     "body": body,
+        #     "head": head,
+        #     "base": base,
+        # }
+        # response = requests.post(url, headers=headers, json=data)
+        # return response.json()["html_url"]
+        
+        # Mock implementation
+        pr_number = hash(title) % 1000
+        pr_url = f"https://github.com/{self.repo_owner}/{self.repo_name}/pull/{pr_number}"
+        logger.info(f"PR created successfully (mock): {pr_url}")
+        return pr_url
     
     def _generate_mock_content(self, file_path: str) -> str:
         """Generate mock file content for demonstration purposes.
